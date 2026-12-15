@@ -1,13 +1,15 @@
 {% extends 'base.html' %}
-{% block title %}Super Admin Dashboard{% endblock %}
+{% block title %}Super Admin Dashboard | Umuganda-Net{% endblock %}
+
 {% block content %}
   <h1>Welcome, {{ user.username }}</h1>
+  <p>Overview of agencies and categories.</p>
 
   <div class="cards">
-    <div class="card"><h2>{{ pending }}</h2>Pending agencies</div>
-    <div class="card"><h2>{{ approved }}</h2>Approved agencies</div>
-    <div class="card"><h2>{{ suspended }}</h2>Suspended</div>
-    <div class="card"><h2>{{ categories }}</h2>Categories</div>
+    <div class="card stat"><div class="icon-box">⏳</div><h2>{{ pending }}</h2><p>Pending agencies</p></div>
+    <div class="card stat"><div class="icon-box">✅</div><h2>{{ approved }}</h2><p>Approved agencies</p></div>
+    <div class="card stat"><div class="icon-box">⛔</div><h2>{{ suspended }}</h2><p>Suspended</p></div>
+    <div class="card stat"><div class="icon-box">🗂️</div><h2>{{ categories }}</h2><p>Categories</p></div>
   </div>
 
   <h2>Recently added agencies</h2>
@@ -16,7 +18,11 @@
     {% for agency in recent_agencies %}
       <tr>
         <td>{{ agency.name }}</td>
-        <td>{{ agency.get_status_display }}</td>
+        <td>
+          {% if agency.status == 'approved' %}<span class="badge">Approved</span>
+          {% elif agency.status == 'pending' %}<span class="badge badge-warn">Pending</span>
+          {% else %}{{ agency.get_status_display }}{% endif %}
+        </td>
         <td>{{ agency.created_at|date:"d M Y" }}</td>
       </tr>
     {% empty %}
