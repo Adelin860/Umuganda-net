@@ -1,41 +1,37 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Umuganda-Net{% endblock %}</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 0; background: #f4f7f4; color: #1f2a24; }
-    nav { background: #234d35; color: #fff; padding: 12px 24px;
-          display: flex; justify-content: space-between; align-items: center; }
-    nav a { color: #fff; text-decoration: none; margin-right: 16px; }
-    nav button { background: none; border: 1px solid #fff; color: #fff;
-                 padding: 4px 12px; cursor: pointer; border-radius: 4px; }
-    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
-    .cards { display: flex; gap: 16px; flex-wrap: wrap; }
-    .card { background: #fff; border-radius: 8px; padding: 20px; flex: 1;
-            min-width: 180px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-    .card h2 { margin: 0; font-size: 36px; color: #234d35; }
-    table { width: 100%; background: #fff; border-collapse: collapse; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e3e8e3; }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
 <body>
-  <nav>
-    <div>
-      <strong>Umuganda-Net</strong>
+  <header class="nav">
+    <a class="brand" href="{% url 'core:home' %}">Umuganda<span>-Net</span></a>
+    <nav class="nav-links">
+      <a href="{% url 'core:home' %}">Home</a>
       {% if user.is_superuser %}
         <a href="{% url 'dashboard:home' %}">Dashboard</a>
       {% endif %}
-    </div>
-    {% if user.is_authenticated %}
-      <form method="post" action="{% url 'accounts:logout' %}">
-        {% csrf_token %}
-        {{ user.username }} &nbsp;
-        <button type="submit">Log out</button>
-      </form>
-    {% endif %}
-  </nav>
-  <main>{% block content %}{% endblock %}</main>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-link">Log out ({{ user.username }})</button>
+        </form>
+      {% else %}
+        <a class="btn" href="{% url 'accounts:login' %}">Staff login</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    ©️ {% now "Y" %} Umuganda-Net · Kigali's everyday operating system for civic upkeep
+  </footer>
 </body>
-</html>
+</html>\
