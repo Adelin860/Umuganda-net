@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Super Admin Dashboard{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ user.username }}</h1>
+
+  <div class="cards">
+    <div class="card"><h2>{{ pending }}</h2>Pending agencies</div>
+    <div class="card"><h2>{{ approved }}</h2>Approved agencies</div>
+    <div class="card"><h2>{{ suspended }}</h2>Suspended</div>
+    <div class="card"><h2>{{ categories }}</h2>Categories</div>
+  </div>
+
+  <h2>Recently added agencies</h2>
+  <table>
+    <tr><th>Agency</th><th>Status</th><th>Added</th></tr>
+    {% for agency in recent_agencies %}
+      <tr>
+        <td>{{ agency.name }}</td>
+        <td>{{ agency.get_status_display }}</td>
+        <td>{{ agency.created_at|date:"d M Y" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">No agencies yet.</td></tr>
+    {% endfor %}
+  </table>
+{% endblock %}
