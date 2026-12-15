@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Access denied | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="card auth-card">
+    <div class="icon-box">🔒</div>
+    <h1>Access denied</h1>
+    <p>This area is only for platform administrators.</p>
+    <a class="btn" href="{% url 'core:home' %}">Back to home</a>
+  </div>
+{% endblock %}
