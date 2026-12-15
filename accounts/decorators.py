@@ -9,6 +9,6 @@ def superadmin_required(view_func):
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
         if not request.user.is_superuser:
-            raise PermissionDenied          # shows a 403 page
+            raise PermissionDenied
         return view_func(request, *args, **kwargs)
     return wrapper
