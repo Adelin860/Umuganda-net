@@ -5,6 +5,11 @@
   <div class="card auth-card">
     <h1>Staff login</h1>
     <p>Sign in to manage the platform.</p>
+    {% if form.non_field_errors %}
+      <div class="banner errorlist">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
     <form method="post">
       {% csrf_token %}
       {{ form.as_p }}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Agencies | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Agency management</h1>
+      <p>Review and manage agencies on Umuganda-Net.</p>
+    </div>
+    <a class="btn" href="{% url 'agencies:create' %}">Add agency</a>
+  </div>
+
+  <div class="pills status-filter">
+    {% for value, label, count in status_filters %}
+      {% if value == 'all' %}
+        <a class="btn {% if not selected_status %}btn-outline{% endif %}" href="{% url 'agencies:list' %}">
+          {{ label }} ({{ count }})
+        </a>
+      {% else %}
+        <a class="btn {% if selected_status != value %}btn-outline{% endif %}" href="{% url 'agencies:list' %}?status={{ value }}">
+          {{ label }} ({{ count }})
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Short name</th>
+          <th>Status</th>
+          <th>Email</th>
+          <th>Categories</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for agency in agencies %}
+          <tr>
+            <td>{{ agency.name }}</td>
+            <td>{{ agency.short_name }}</td>
+            <td>
+              {% if agency.status == 'approved' %}
+                <span class="badge">Approved</span>
+              {% else %}
+                <span class="badge badge-warn">{{ agency.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>{{ agency.email|default:"-" }}</td>
+            <td>{{ agency.category_count }}</td>
+            <td>{{ agency.created_at|date:"d M Y" }}</td>
+            <td><a href="{% url 'agencies:detail' agency.pk %}">View</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7">No agencies match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

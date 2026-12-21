@@ -153,3 +153,37 @@ input:focus, select:focus, textarea:focus {
   .hero h1 { font-size: 30px; }
   .nav { flex-direction: column; gap: 10px; }
 }
+
+/* Agency management */
+.page-header {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; margin-bottom: 20px;
+}
+.form-card { max-width: 620px; margin: 0 auto; }
+.form-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.status-filter { margin-bottom: 20px; }
+.status-filter .btn { padding: 8px 14px; font-size: 14px; }
+.table-wrap { overflow-x: auto; }
+.detail-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.info-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px; margin-top: 20px;
+}
+.detail-item { display: flex; flex-direction: column; gap: 4px; }
+.detail-item span { color: var(--muted); font-size: 13px; }
+.action-panel { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.action-panel form { min-width: 240px; flex: 1; }
+.action-panel textarea { margin-bottom: 12px; }
+.action-panel label { display: block; font-weight: 600; margin-bottom: 4px; }
+.messages { margin-bottom: 20px; }
+.messages .banner { margin: 10px 0; }
+.message-success { background: var(--mint); border-color: var(--mint-strong); }
+.message-success p { color: var(--primary-dark); }
+.message-warning { background: var(--cream); border-color: var(--amber); }
+.stat-link { display: block; color: inherit; }
+.stat-link:hover { border-color: var(--mint-strong); }
+
+@media (max-width: 600px) {
+  .page-header { align-items: flex-start; flex-direction: column; }
+  .detail-heading { align-items: flex-start; flex-direction: column; }
+}

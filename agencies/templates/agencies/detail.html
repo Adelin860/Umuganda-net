@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}{{ agency.short_name }} | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ agency.name }}</h1>
+      <p>{{ agency.short_name }}</p>
+    </div>
+    <a class="btn btn-outline" href="{% url 'agencies:edit' agency.pk %}">Edit agency</a>
+  </div>
+
+  <section class="card">
+    <div class="detail-heading">
+      <h2>Agency information</h2>
+      {% if agency.status == 'approved' %}
+        <span class="badge">Approved</span>
+      {% else %}
+        <span class="badge badge-warn">{{ agency.get_status_display }}</span>
+      {% endif %}
+    </div>
+    <div class="info-grid">
+      <div class="detail-item"><span>Name</span><strong>{{ agency.name }}</strong></div>
+      <div class="detail-item"><span>Short name</span><strong>{{ agency.short_name }}</strong></div>
+      <div class="detail-item"><span>Email</span><strong>{{ agency.email|default:"-" }}</strong></div>
+      <div class="detail-item"><span>Phone</span><strong>{{ agency.phone|default:"-" }}</strong></div>
+      <div class="detail-item"><span>Created</span><strong>{{ agency.created_at|date:"d M Y H:i" }}</strong></div>
+      <div class="detail-item"><span>Approved by</span><strong>{{ agency.approved_by|default:"-" }}</strong></div>
+      <div class="detail-item"><span>Approved at</span><strong>{{ agency.approved_at|date:"d M Y H:i"|default:"-" }}</strong></div>
+    </div>
+
+    {% if agency.rejection_reason %}
+      <div class="banner">
+        <p><strong>Rejection reason:</strong> {{ agency.rejection_reason }}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="section card">
+    <h2>Categories</h2>
+    {% if categories %}
+      <div class="pills">
+        {% for category in categories %}
+          <span class="badge">{{ category.name }} · {{ category.get_kind_display }}</span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>No categories assigned.</p>
+    {% endif %}
+  </section>
+
+  <section class="section card action-panel">
+    <h2>Actions</h2>
+    {% if agency.status == 'pending' %}
+      <form method="post" action="{% url 'agencies:approve' agency.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn">Approve</button>
+      </form>
+      <form method="post" action="{% url 'agencies:reject' agency.pk %}">
+        {% csrf_token %}
+        <label for="rejection-reason">Rejection reason</label>
+        <textarea id="rejection-reason" name="reason" rows="3" required></textarea>
+        <button type="submit" class="btn btn-outline">Reject</button>
+      </form>
+    {% elif agency.status == 'approved' %}
+      <form method="post" action="{% url 'agencies:suspend' agency.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline">Suspend</button>
+      </form>
+    {% elif agency.status == 'rejected' %}
+      <form method="post" action="{% url 'agencies:approve' agency.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn">Approve (reconsider)</button>
+      </form>
+    {% elif agency.status == 'suspended' %}
+      <form method="post" action="{% url 'agencies:approve' agency.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn">Reinstate</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}
