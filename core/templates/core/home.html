@@ -1,117 +1,46 @@
 {% extends 'base.html' %}
-{% block title %}Umuganda-Net | Report. Route. Resolve.{% endblock %}
+{% block title %}Super Admin Dashboard | Umuganda-Net{% endblock %}
 
 {% block content %}
+  <h1>Welcome, {{ user.username }}</h1>
+  <p>Overview of agencies and categories.</p>
 
-  <!-- HERO -->
-  <section class="card hero">
-    <span class="badge">Kigali civic platform</span>
-    <h1>Don't wait for Umuganda.<br>Report it today.</h1>
-    <p>Spot a pothole, a water leak, illegal dumping or an overflowing bin?
-       Report it with a photo and your location. No account needed.</p>
-    <div class="actions">
-      <a class="btn btn-disabled" href="#">Report an issue</a>
-      <a class="btn btn-outline btn-disabled" href="#">Track a report</a>
-    </div>
-  </section>
-
-  <div class="banner">
-    <p><strong>Coming soon:</strong> public reporting opens as the platform rolls out.
-       Agencies and administrators can already be managed.</p>
+  <div class="cards">
+    <a class="card stat stat-link" href="{% url 'agencies:list' %}?status=pending">
+      <div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></div><h2>{{ pending }}</h2><p>Pending agencies</p>
+    </a>
+    <a class="card stat stat-link" href="{% url 'agencies:list' %}?status=approved">
+      <div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div><h2>{{ approved }}</h2><p>Approved agencies</p>
+    </a>
+    <a class="card stat stat-link" href="{% url 'agencies:list' %}?status=suspended">
+      <div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-ban"/></svg></div><h2>{{ suspended }}</h2><p>Suspended</p>
+    </a>
+    <a class="card stat stat-link" href="{% url 'agencies:list' %}">
+      <div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></div><h2>{{ categories }}</h2><p>Categories</p>
+    </a>
   </div>
 
-  <!-- STATS STRIP -->
-  <section class="cards">
-    <div class="card stat">
-      <div class="icon-box">🏛️</div>
-      <h2>{{ agency_count }}</h2>
-      <p>Agencies on the platform</p>
-    </div>
-    <div class="card stat">
-      <div class="icon-box">🗂️</div>
-      <h2>{{ category_count }}</h2>
-      <p>Issue types you can report</p>
-    </div>
-    <div class="card stat">
-      <div class="icon-box">📍</div>
-      <h2>GPS</h2>
-      <p>Photo and location on every report</p>
-    </div>
-    <div class="card stat">
-      <div class="icon-box">🔓</div>
-      <h2>0</h2>
-      <p>Accounts needed to report</p>
-    </div>
-  </section>
+  <div class="form-actions">
+    <a class="btn" href="{% url 'agencies:list' %}">Manage agencies</a>
+  </div>
 
-  <!-- HOW IT WORKS -->
-  <section class="section">
-    <h2>How it works</h2>
-    <p>Every report follows the same simple path, from the moment you notice a problem to the moment it is fixed.</p>
-    <div class="steps">
-      <div class="step"><span class="step-num">1</span>Submitted<small>You report with photo and GPS</small></div>
-      <div class="step"><span class="step-num">2</span>Verified<small>Officials confirm the issue</small></div>
-      <div class="step"><span class="step-num">3</span>Dispatched / Scheduled<small>Sent to the right agency or crew</small></div>
-      <div class="step"><span class="step-num">4</span>Resolved / Collected<small>The issue is fixed</small></div>
-    </div>
-  </section>
-
-  <!-- WHAT YOU CAN REPORT -->
-  <section class="section">
-    <h2>What you can report</h2>
-    <div class="two-col">
-      <div class="card">
-        <div class="icon-box">🛣️</div>
-        <h3>Infrastructure</h3>
-        <div class="pills">
-          {% for c in infrastructure %}
-            <span class="badge">{{ c.name }}</span>
-          {% empty %}
-            <span class="badge badge-warn">No categories yet</span>
-          {% endfor %}
-        </div>
-      </div>
-      <div class="card">
-        <div class="icon-box">♻️</div>
-        <h3>Waste and cleanliness</h3>
-        <div class="pills">
-          {% for c in waste %}
-            <span class="badge">{{ c.name }}</span>
-          {% empty %}
-            <span class="badge badge-warn">No categories yet</span>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- AGENCIES -->
-  <section class="section">
-    <h2>Agencies on the platform</h2>
-    <div class="card">
-      <p>Every report is routed automatically to the agency responsible for that issue.</p>
-      <div class="pills">
-        {% for agency in agencies %}
-          <span class="badge" title="{{ agency.name }}">{{ agency.short_name }}</span>
-        {% empty %}
-          <span class="badge badge-warn">No agencies approved yet</span>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="section cta card">
-    <div>
-      <h2>Turn Umuganda into an everyday habit</h2>
-      <p>One platform for infrastructure and cleanliness, tracked from report to resolution.</p>
-    </div>
-    <div class="actions">
-      <a class="btn btn-disabled" href="#">Report an issue</a>
-      {% if not user.is_authenticated %}
-        <a class="btn btn-outline" href="{% url 'accounts:login' %}">Staff login</a>
-      {% endif %}
-    </div>
-  </section>
-
+  <h2>Recently added agencies</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Agency</th><th>Status</th><th>Added</th></tr>
+    {% for agency in recent_agencies %}
+      <tr>
+        <td>{{ agency.name }}</td>
+        <td>
+          {% if agency.status == 'approved' %}<span class="badge">Approved</span>
+          {% elif agency.status == 'pending' %}<span class="badge badge-warn">Pending</span>
+          {% else %}{{ agency.get_status_display }}{% endif %}
+        </td>
+        <td>{{ agency.created_at|date:"d M Y" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">No agencies yet.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
 {% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}{{ report.tracking_code }} | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ report.tracking_code }}</h1>
+      <p>{{ report.category.name }}</p>
+    </div>
+    <span class="badge {% if report.status == 'submitted' %}badge-warn{% endif %}">
+      {{ report.get_status_display }}
+    </span>
+  </div>
+
+  <section class="card">
+    <h2>Report details</h2>
+    <p>{{ report.description }}</p>
+    {% if report.location_text %}
+      <p><strong>Location:</strong> {{ report.location_text }}</p>
+    {% endif %}
+    {% if report.district %}
+      <p><strong>District:</strong> {{ report.district }}</p>
+    {% endif %}
+    {% if report.agency %}
+      <p><strong>Assigned agency:</strong> {{ report.agency.name }}</p>
+    {% else %}
+      <p><strong>Assigned agency:</strong> Awaiting assignment</p>
+    {% endif %}
+    {% if report.photo %}
+      <img class="report-photo" src="{{ report.photo.url }}" alt="Photo submitted with report">
+    {% endif %}
+    {% if schedule %}
+      <p><strong>Next collection:</strong> {{ schedule.get_weekday_display }} {{ schedule.time_window }}</p>
+    {% endif %}
+  </section>
+
+  <section class="section">
+    <h2>Progress</h2>
+    <div class="steps">
+      {% for step in workflow %}
+        <div class="step {% if forloop.counter0 < current_index %}step-done{% elif forloop.counter0 == current_index %}step-current{% endif %}">
+          <span class="step-num">{{ forloop.counter }}</span>
+          {{ step|title }}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>Status history</h2>
+    <div class="timeline">
+      {% for entry in history %}
+        <div class="timeline-item">
+          <strong>{{ entry.to_status|title }}</strong>
+          <small>{{ entry.created_at|date:"d M Y H:i" }}</small>
+          {% if entry.note %}<p>{{ entry.note }}</p>{% endif %}
+        </div>
+      {% empty %}
+        <p>No status updates yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

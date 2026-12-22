@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Report an issue | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="card form-card">
+    <h1>Report an issue</h1>
+    <p>Tell us what happened. No account is needed.</p>
+    {% if form.non_field_errors %}
+      <div class="banner errorlist">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="button" class="btn btn-outline" id="use-location">Use my location</button>
+      <p class="location-status" id="location-status" aria-live="polite"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn">Submit report</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

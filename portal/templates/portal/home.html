@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block title %}{{ agency.name }} dashboard | Umuganda-Net{% endblock %}
+
+{% block content %}
+  {% if agency %}
+    <header class="dashboard-header">
+      <div>
+        <p class="eyebrow">Agency dashboard</p>
+        <h1>{{ agency.name }}</h1>
+        <p class="agency-meta">
+          {{ agency.short_name }}
+          <span class="badge">Approved</span>
+          <span>{{ range_label }}</span>
+        </p>
+      </div>
+      <div class="dashboard-header-actions">
+        <div class="range-toggle" aria-label="Date range">
+          <a href="?range=7d&period={{ selected_period }}" {% if selected_range == '7d' %}aria-current="page"{% endif %}>7 days</a>
+          <a href="?range=30d&period={{ selected_period }}" {% if selected_range == '30d' %}aria-current="page"{% endif %}>30 days</a>
+        </div>
+        <a class="btn" href="{% url 'portal:report_list' %}">View reports</a>
+      </div>
+    </header>
+
+    <section class="dashboard-bento" aria-label="Agency overview">
+      <article class="card priority-card">
+        <div class="priority-card-top">
+          <span class="icon-box">
+            <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
+          </span>
+          <span class="badge badge-on-dark">Priority queue</span>
+        </div>
+        <p>Submitted reports awaiting verification</p>
+        <strong class="priority-value">{{ priority_count }}</strong>
+        <a href="{% url 'portal:report_list' %}?status=submitted">Review submitted reports</a>
+      </article>
+
+      <article class="card kpi-card">
+        <p>Total reports</p>
+        <strong>{{ total_reports }}</strong>
+        <span class="delta {% if total_delta > 0 %}delta-up{% elif total_delta < 0 %}delta-down{% endif %}">
+          {% if total_delta > 0 %}+{% endif %}{{ total_delta }} vs previous period
+        </span>
+      </article>
+
+      <article class="card kpi-card">
+        <p>Open reports</p>
+        <strong>{{ open_count }}</strong>
+        <span class="delta {% if open_delta > 0 %}delta-up{% elif open_delta < 0 %}delta-down{% endif %}">
+          {% if open_delta > 0 %}+{% endif %}{{ open_delta }} vs previous period
+        </span>
+      </article>
+
+      <article class="card kpi-card">
+        <p>Resolved / collected</p>
+        <strong>{{ resolved_count }}</strong>
+        <span class="delta {% if resolved_delta > 0 %}delta-up{% elif resolved_delta < 0 %}delta-down{% endif %}">
+          {% if resolved_delta > 0 %}+{% endif %}{{ resolved_delta }} vs previous period
+        </span>
+      </article>
+
+      <article class="card chart-card volume-card">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">Report volume</p>
+            <h2>Activity</h2>
+          </div>
+          <div class="period-toggle" aria-label="Chart period">
+            <a href="?range={{ selected_range }}&period=week" {% if selected_period == 'week' %}aria-current="page"{% endif %}>Week</a>
+            <a href="?range={{ selected_range }}&period=month" {% if selected_period == 'month' %}aria-current="page"{% endif %}>Month</a>
+          </div>
+        </div>
+        <div class="chart-callout">
+          <strong>{{ latest_volume }}</strong>
+          <span>latest {{ selected_period }}</span>
+        </div>
+        <svg class="bar-chart" viewBox="0 0 720 220" role="img" aria-labelledby="volume-chart-title volume-chart-desc">
+          <title id="volume-chart-title">Report volume chart</title>
+          <desc id="volume-chart-desc">{{ volume_text }}</desc>
+          {% for bar in volume_bars %}
+            <g class="chart-bar {% if bar.is_latest %}chart-bar-active{% else %}chart-bar-past{% endif %}" tabindex="0" aria-label="{{ bar.label }}: {{ bar.value }} reports">
+              <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="10"></rect>
+              <text class="chart-label" x="{{ bar.label_x }}" y="205">{{ bar.label }}</text>
+              <text class="chart-value" x="{{ bar.label_x }}" y="{{ bar.value_y }}">{{ bar.value }}</text>
+            </g>
+          {% endfor %}
+        </svg>
+      </article>
+
+      <article class="card trend-card">
+        <p class="eyebrow">Backlog trend</p>
+        <div class="trend-figure">
+          <strong>{{ open_count }}</strong>
+          <span>open reports</span>
+        </div>
+        <svg class="trend-chart" viewBox="0 0 360 180" role="img" aria-labelledby="trend-chart-title trend-chart-desc">
+          <title id="trend-chart-title">Open report backlog trend</title>
+          <desc id="trend-chart-desc">{{ trend_text }}</desc>
+          <defs>
+            <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0a8270" stop-opacity=".30"></stop>
+              <stop offset="100%" stop-color="#0a8270" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <path class="trend-area" d="{{ trend_area }}"></path>
+          <path class="trend-line" d="{{ trend_line }}"></path>
+        </svg>
+        <div class="trend-axis">
+          <span>{{ trend_start_label }}</span>
+          <span>{{ trend_end_label }}</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="section card recent-reports-card">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">Recent reports</p>
+          <h2>Latest activity</h2>
+        </div>
+        <a class="btn btn-outline" href="{% url 'portal:report_list' %}">View all</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Issue type</th>
+              <th>District / sector</th>
+              <th>Assignee</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for report in recent_reports %}
+              <tr tabindex="0" role="link" aria-label="Open report {{ report.tracking_code }}" data-report-url="{% url 'portal:report_detail' report.pk %}">
+                <td><a href="{% url 'portal:report_detail' report.pk %}">{{ report.tracking_code }}</a></td>
+                <td>{{ report.category.name }}</td>
+                <td>
+                  {{ report.district|default:"District unavailable" }}
+                  <small>Sector unavailable</small>
+                </td>
+                <td><span class="badge badge-warn">Unassigned</span></td>
+                <td><span class="badge">{{ report.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">No reports have been submitted to this agency.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section card agency-map-card">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">Open reports map</p>
+          <h2>Coordinates on the map</h2>
+        </div>
+      </div>
+      {% if map_reports %}
+        <div id="portal-map" class="analytics-map" aria-label="Open report locations"></div>
+        {{ map_reports|json_script:"portal-map-data" }}
+      {% else %}
+        <p>No open reports have coordinates yet.</p>
+      {% endif %}
+    </section>
+
+    {% if map_reports %}
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+      <script>
+        const portalMapData = JSON.parse(
+          document.getElementById("portal-map-data").textContent
+        );
+        const portalMap = L.map("portal-map").setView([-1.9441, 30.0619], 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
+        }).addTo(portalMap);
+        portalMapData.forEach(item => {
+          L.marker([item.lat, item.lng])
+            .addTo(portalMap)
+            .bindPopup(`${item.code} · ${item.category} · ${item.status}`);
+        });
+      </script>
+    {% endif %}
+  {% else %}
+    <section class="card">
+      <h1>Agency portal</h1>
+      <p>Super admin access. No agency profile is linked to this account.</p>
+    </section>
+  {% endif %}
+{% endblock %}

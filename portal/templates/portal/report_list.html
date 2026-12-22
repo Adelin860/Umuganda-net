@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Agency reports | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">Agency reports</p>
+      <h1>Report queue</h1>
+      <p>{{ agency.name }}</p>
+    </div>
+    <a class="btn" href="{% url 'portal:home' %}">Agency dashboard</a>
+  </div>
+
+  <form method="get" class="filter-form">
+    <label>Status
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in report_status_choices %}
+          <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Category
+      <select name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.pk }}" {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="report-table">
+      <tr><th>ID</th><th>Issue type</th><th>District / sector</th><th>Assignee</th><th>Status</th><th>Created</th></tr>
+      {% for report in page.object_list %}
+        <tr tabindex="0" role="link" aria-label="Open report {{ report.tracking_code }}" data-report-url="{% url 'portal:report_detail' report.pk %}">
+          <td><a href="{% url 'portal:report_detail' report.pk %}">{{ report.tracking_code }}</a></td>
+          <td>{{ report.category.name }}</td>
+          <td>
+            {{ report.district|default:"District unavailable" }}
+            <small>Sector unavailable</small>
+          </td>
+          <td><span class="badge badge-warn">Unassigned</span></td>
+          <td><span class="badge">{{ report.get_status_display }}</span></td>
+          <td>{{ report.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No reports match this filter.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

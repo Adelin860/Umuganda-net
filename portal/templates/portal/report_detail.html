@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}{{ report.tracking_code }} | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="report-detail-header">
+    <a class="btn btn-outline" href="{% url 'portal:report_list' %}">Back to reports</a>
+    <span class="badge">{{ report.get_status_display }}</span>
+  </div>
+
+  <div class="report-detail-layout">
+    <section class="card report-detail-main">
+      <p class="eyebrow">Report details</p>
+      <h1>{{ report.tracking_code }}</h1>
+      <p>{{ report.category.name }}</p>
+      <p>{{ report.description }}</p>
+      {% if report.location_text %}<p><strong>Location:</strong> {{ report.location_text }}</p>{% endif %}
+      {% if report.district %}<p><strong>District:</strong> {{ report.district }}</p>{% endif %}
+      {% if report.latitude and report.longitude %}
+        <p><a href="https://www.google.com/maps?q={{ report.latitude }},{{ report.longitude }}" target="_blank" rel="noopener">Open map</a></p>
+      {% endif %}
+      {% if report.photo %}<img class="report-photo" src="{{ report.photo.url }}" alt="Report photo">{% endif %}
+    </section>
+
+    <aside class="report-detail-actions">
+      {% if valid_statuses %}
+        <section class="card">
+          <h2>Update status</h2>
+          <form method="post" action="{% url 'portal:report_status' report.pk %}">
+            {% csrf_token %}
+            {{ status_form.as_p }}
+            <button type="submit" class="btn">Update status</button>
+          </form>
+        </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Status history</h2>
+        {% for entry in history %}
+          <div class="timeline-item">
+            <strong>{{ entry.to_status|title }}</strong>
+            <small>{{ entry.created_at|date:"d M Y H:i" }}</small>
+            {% if entry.note %}<p>{{ entry.note }}</p>{% endif %}
+          </div>
+        {% empty %}
+          <p>No status updates yet.</p>
+        {% endfor %}
+      </section>
+    </aside>
+  </div>
+{% endblock %}

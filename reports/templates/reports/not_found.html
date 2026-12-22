@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Report not found | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <section class="card not-found">
+    <h1>Report not found</h1>
+    <p>We could not find a report with tracking code <strong>{{ code }}</strong>.</p>
+    <a class="btn" href="{% url 'reports:track' %}">Try another code</a>
+  </section>
+{% endblock %}

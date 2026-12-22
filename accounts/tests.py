@@ -104,6 +104,13 @@ class LoginRuleTests(TestCase):
         )
         self.assertEqual(self.client.get(reverse("dashboard:home")).status_code, 403)
 
+    def test_non_superuser_dashboard_uses_custom_403_page(self):
+        user = self.create_user("forbidden")
+        self.client.force_login(user)
+        response = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, "Access denied", status_code=403)
+
     def test_superuser_login_reaches_control_dashboard(self):
         response = self.client.post(
             reverse("accounts:login"),

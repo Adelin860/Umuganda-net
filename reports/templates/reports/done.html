@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Report submitted | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <section class="card done-card">
+    <span class="badge">Report submitted</span>
+    <h1>Your tracking code</h1>
+    <p>Save this code to check the progress of your report.</p>
+    <div class="tracking-code">{{ code }}</div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" id="copy-code" data-code="{{ code }}">Copy code</button>
+      <a class="btn" href="{% url 'reports:track' %}">Track this report</a>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit schedule{% else %}Add schedule{% endif %} | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="card form-card">
+    <h1>{% if is_edit %}Edit collection schedule{% else %}Add collection schedule{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="form-actions">
+        <button type="submit" class="btn">{% if is_edit %}Save changes{% else %}Create schedule{% endif %}</button>
+        <a class="btn btn-outline" href="{% url 'collection:schedule_list' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

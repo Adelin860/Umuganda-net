@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Track a report | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="card auth-card">
+    <h1>Track a report</h1>
+    <p>Enter the tracking code shown after you submitted your report.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn">Check status</button>
+    </form>
+  </div>
+{% endblock %}

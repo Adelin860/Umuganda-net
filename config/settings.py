@@ -2,15 +2,26 @@
 Django settings for config project.
 """
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-32*g%wwj!uwb24w$y=737xz-359(aid8wvgde+$15ui#=-)0%7"
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "django-insecure-32*g%wwj!uwb24w$y=737xz-359(aid8wvgde+$15ui#=-)0%7",
+)
 
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "True").lower() in {"1", "true", "yes"}
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "ALLOWED_HOSTS",
+        "localhost,127.0.0.1,testserver",
+    ).split(",")
+    if host.strip()
+]
 
 
 INSTALLED_APPS = [
@@ -26,10 +37,10 @@ INSTALLED_APPS = [
     "accounts",
     "agencies",
     "dashboard",
+    "portal",
+    "reports",
+    "collection",
 
-    # not built yet, enable when ready
-    # "reports",
-    # "collection",
 ]
 
 MIDDLEWARE = [
@@ -88,9 +99,12 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
 # Login / logout redirects
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "dashboard:home"
+LOGIN_REDIRECT_URL = "accounts:redirect"
 LOGOUT_REDIRECT_URL = "core:home"
 
 

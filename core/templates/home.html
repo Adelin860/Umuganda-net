@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Umuganda-Net | Report. Route. Resolve.{% endblock %}
+
+{% block content %}
+  <section class="landing-hero">
+    <div class="landing-copy">
+      <span class="badge">Civic issue reporting for Kigali</span>
+      <h1>Report a problem.<br><span>Help Kigali respond.</span></h1>
+      <p>Share infrastructure or waste issues without an account. Your report is routed to the responsible agency and can be tracked with one code.</p>
+      <div class="actions">
+        <a class="btn" href="{% url 'reports:submit' %}">
+          <svg class="icon" aria-hidden="true"><use href="#i-report"/></svg>
+          Report issue
+        </a>
+        <a class="btn btn-outline" href="{% url 'reports:track' %}">Track a report</a>
+      </div>
+    </div>
+
+    <div class="landing-preview card">
+      {% if latest_report %}
+        <div class="preview-top">
+          <span class="badge">Latest report</span>
+          <span class="preview-status">{{ latest_report.get_status_display }}</span>
+        </div>
+        <div class="preview-map" aria-label="Kigali report preview">
+          <svg viewBox="0 0 600 330" role="img" aria-label="Stylized Kigali map preview">
+            <path d="M25 255C95 215 120 120 205 145S310 95 365 128s122-8 205 50" />
+            <path d="M45 70c98 45 145 16 214 72s142 36 292 3" />
+            <path d="M130 25c15 80 77 96 90 170s74 90 106 135" />
+            <circle cx="305" cy="155" r="10" />
+            <circle cx="305" cy="155" r="24" />
+          </svg>
+        </div>
+        <div class="preview-report">
+          <p class="eyebrow">Report preview</p>
+          <h2>{{ latest_report.tracking_code }}</h2>
+          <p>{{ latest_report.category.name }}</p>
+          <span>{{ latest_report.district|default:"District unavailable" }}</span>
+        </div>
+      {% else %}
+        <div class="preview-top">
+          <span class="badge">Example</span>
+          <span class="preview-status">Submitted</span>
+        </div>
+        <div class="preview-map" aria-label="Example Kigali map preview">
+          <svg viewBox="0 0 600 330" role="img" aria-label="Stylized Kigali map example">
+            <path d="M25 255C95 215 120 120 205 145S310 95 365 128s122-8 205 50" />
+            <path d="M45 70c98 45 145 16 214 72s142 36 292 3" />
+            <path d="M130 25c15 80 77 96 90 170s74 90 106 135" />
+            <circle cx="305" cy="155" r="10" />
+            <circle cx="305" cy="155" r="24" />
+          </svg>
+        </div>
+        <div class="preview-report">
+          <p class="eyebrow">Example report preview</p>
+          <h2>UMG-EXAMPLE</h2>
+          <p>Example issue category</p>
+          <span>Example district</span>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="landing-id-card card">
+    <div>
+      <p class="eyebrow">Already submitted?</p>
+      <h2>Find your report</h2>
+    </div>
+    <form method="post" action="{% url 'reports:track' %}">
+      {% csrf_token %}
+      <label for="landing-report-code" class="visually-hidden">Report ID</label>
+      <input id="landing-report-code" type="search" name="code" placeholder="Enter report ID" required>
+      <button type="submit" class="btn">Track report</button>
+    </form>
+  </section>
+
+  <section class="kpi-strip card" aria-label="Platform totals">
+    <div>
+      <strong>{{ agency_count }}</strong>
+      <span>Approved agencies</span>
+    </div>
+    <div>
+      <strong>{{ category_count }}</strong>
+      <span>Issue categories</span>
+    </div>
+    <div>
+      <strong>{{ report_count }}</strong>
+      <span>Total reports</span>
+    </div>
+    <div>
+      <strong>{{ resolved_count }}</strong>
+      <span>Resolved / collected</span>
+    </div>
+  </section>
+
+  <section class="section workflow-section">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h2>One clear workflow</h2>
+      </div>
+      <p>Follow a report from submission to resolution or collection.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span><strong>Submitted</strong><small>Report with photo and location</small></div>
+      <div class="step"><span class="step-num">2</span><strong>Verified</strong><small>Officials confirm the issue</small></div>
+      <div class="step"><span class="step-num">3</span><strong>Dispatched</strong><small>Infrastructure is sent to the responsible agency</small></div>
+      <div class="step"><span class="step-num">4</span><strong>Resolved</strong><small>The issue is fixed or collected</small></div>
+    </div>
+  </section>
+
+  <section class="section category-section">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Choose a category</p>
+        <h2>What can you report?</h2>
+      </div>
+      <p>Category chips open the report form with that issue selected.</p>
+    </div>
+    <div class="category-grid">
+      <article class="card">
+        <div class="category-icon">
+          <svg class="icon" aria-hidden="true"><use href="#i-road"/></svg>
+        </div>
+        <h3>Infrastructure</h3>
+        <div class="pills">
+          {% for category in infrastructure %}
+            <a class="badge category-chip" href="{% url 'reports:submit' %}?category={{ category.pk }}">{{ category.name }}</a>
+          {% empty %}
+            <span class="badge badge-warn">No approved categories yet</span>
+          {% endfor %}
+        </div>
+      </article>
+      <article class="card">
+        <div class="category-icon">
+          <svg class="icon" aria-hidden="true"><use href="#i-recycle"/></svg>
+        </div>
+        <h3>Waste and cleanliness</h3>
+        <div class="pills">
+          {% for category in waste %}
+            <a class="badge category-chip" href="{% url 'reports:submit' %}?category={{ category.pk }}">{{ category.name }}</a>
+          {% empty %}
+            <span class="badge badge-warn">No approved categories yet</span>
+          {% endfor %}
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section card approved-agencies">
+    <div>
+      <p class="eyebrow">Approved agencies</p>
+      <h2>Responsible agencies on the platform</h2>
+    </div>
+    <div class="pills">
+      {% for agency in agencies %}
+        <span class="badge" title="{{ agency.name }}">{{ agency.short_name }}</span>
+      {% empty %}
+        <span class="badge badge-warn">No approved agencies yet</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section landing-cta card">
+    <div>
+      <p class="eyebrow">No account needed</p>
+      <h2>Make the issue visible</h2>
+      <p>Submit a report with a photo and location when available.</p>
+    </div>
+    <a class="btn" href="{% url 'reports:submit' %}">Report issue</a>
+  </section>
+{% endblock %}

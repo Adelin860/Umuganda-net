@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Collection schedules | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <header class="schedules-header">
+    <div>
+      <p class="eyebrow">Public collection schedule</p>
+      <h1>Find your next pickup</h1>
+      <p>Filter active schedules by district and day.</p>
+    </div>
+  </header>
+
+  <form method="get" class="schedule-filter card">
+    <label for="schedule-district">District</label>
+    <input id="schedule-district" type="search" name="district" value="{{ district|default:'' }}" placeholder="Search district">
+
+    <fieldset>
+      <legend>Districts</legend>
+      <div class="filter-chips">
+        {% for district_name in districts %}
+          <a class="badge category-chip {% if district == district_name %}chip-active{% endif %}" href="?district={{ district_name }}&day={{ selected_day|default:'' }}&status={{ selected_status }}">
+            {{ district_name }}
+          </a>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Day</legend>
+      <div class="filter-chips">
+        <a class="badge category-chip {% if not selected_day %}chip-active{% endif %}" href="?district={{ district|default:'' }}&status={{ selected_status }}">Any day</a>
+        {% for value, label in weekday_choices %}
+          <a class="badge category-chip {% if selected_day == value %}chip-active{% endif %}" href="?district={{ district|default:'' }}&day={{ value }}&status={{ selected_status }}">{{ label|slice:":3" }}</a>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Status</legend>
+      <div class="filter-chips">
+        <a class="badge category-chip {% if selected_status == 'active' %}chip-active{% endif %}" href="?district={{ district|default:'' }}&day={{ selected_day|default:'' }}&status=active">Active</a>
+        <a class="badge category-chip {% if selected_status == 'inactive' %}chip-active{% endif %}" href="?district={{ district|default:'' }}&day={{ selected_day|default:'' }}&status=inactive">Inactive</a>
+        <a class="badge category-chip {% if selected_status == 'all' %}chip-active{% endif %}" href="?district={{ district|default:'' }}&day={{ selected_day|default:'' }}&status=all">All</a>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="btn">Apply filters</button>
+  </form>
+
+  <section class="schedule-results">
+    {% for schedule in schedules %}
+      <article class="card schedule-card">
+        <div class="schedule-card-heading">
+          <div>
+            <p class="eyebrow">{{ schedule.district }}</p>
+            <h2>{{ schedule.get_weekday_display }}</h2>
+          </div>
+          <span class="badge {% if not schedule.active %}badge-warn{% endif %}">
+            {% if schedule.active %}Active{% else %}Inactive{% endif %}
+          </span>
+        </div>
+        <dl>
+          <div>
+            <dt>Next pickup window</dt>
+            <dd>{{ schedule.time_window }}</dd>
+          </div>
+          <div>
+            <dt>Sector</dt>
+            <dd>Sector unavailable</dd>
+          </div>
+          <div>
+            <dt>Crew</dt>
+            <dd>Crew unavailable</dd>
+          </div>
+          <div>
+            <dt>Agency</dt>
+            <dd>{{ schedule.agency.name }}</dd>
+          </div>
+        </dl>
+        {% if schedule.notes %}
+          <p class="schedule-note">{{ schedule.notes }}</p>
+        {% endif %}
+      </article>
+    {% empty %}
+      <section class="card schedule-empty">
+        <p class="eyebrow">No active schedules</p>
+        <h2>Try a nearby district or reset the filters.</h2>
+        <p>
+          {% if district %}
+            No active schedule matched {{ district }}.
+          {% else %}
+            No active schedules are currently published.
+          {% endif %}
+        </p>
+        <div class="actions">
+          <a class="btn" href="{% url 'collection:public_schedules' %}">Reset filters</a>
+          {% if district %}
+            <a class="btn btn-outline" href="?district=Gasabo&day={{ selected_day|default:'' }}&status={{ selected_status }}">Try Gasabo</a>
+          {% endif %}
+        </div>
+        <p class="schedule-request-note">Schedule requests are not available yet because the request backend is not built.</p>
+      </section>
+    {% endfor %}
+  </section>
+{% endblock %}

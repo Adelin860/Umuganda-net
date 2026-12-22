@@ -1,4 +1,7 @@
 {% extends 'base.html' %}
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
 {% block title %}Super Admin Dashboard | Umuganda-Net{% endblock %}
 
 {% block content %}
@@ -6,23 +9,94 @@
   <p>Overview of agencies and categories.</p>
 
   <div class="cards">
-    <a class="card stat stat-link" href="{% url 'agencies:list' %}?status=pending">
-      <div class="icon-box">⏳</div><h2>{{ pending }}</h2><p>Pending agencies</p>
+    <div class="card stat"><div class="icon-box">⏳</div><h2>{{ pending }}</h2><p>Pending agencies</p></div>
+    <div class="card stat"><div class="icon-box">✅</div><h2>{{ approved }}</h2><p>Approved agencies</p></div>
+    <div class="card stat"><div class="icon-box">⛔</div><h2>{{ suspended }}</h2><p>Suspended</p></div>
+    <div class="card stat"><div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></div><h2>{{ categories }}</h2><p>Categories</p></div>
+    <a class="card stat stat-link" href="{% url 'dashboard:report_list' %}?unassigned=1">
+      <div class="icon-box">?</div><h2>{{ unassigned }}</h2><p>Unassigned reports</p>
     </a>
-    <a class="card stat stat-link" href="{% url 'agencies:list' %}?status=approved">
-      <div class="icon-box">✅</div><h2>{{ approved }}</h2><p>Approved agencies</p>
+    <a class="card stat stat-link" href="{% url 'dashboard:report_list' %}">
+      <div class="icon-box">{{ total_reports }}</div><h2>{{ total_reports }}</h2><p>Total reports</p>
     </a>
-    <a class="card stat stat-link" href="{% url 'agencies:list' %}?status=suspended">
-      <div class="icon-box">⛔</div><h2>{{ suspended }}</h2><p>Suspended</p>
+    <a class="card stat stat-link" href="{% url 'dashboard:report_list' %}">
+      <div class="icon-box">{{ open_reports }}</div><h2>{{ open_reports }}</h2><p>Open reports</p>
     </a>
-    <a class="card stat stat-link" href="{% url 'agencies:list' %}">
-      <div class="icon-box">🗂️</div><h2>{{ categories }}</h2><p>Categories</p>
+    <a class="card stat stat-link" href="{% url 'dashboard:report_list' %}">
+      <div class="icon-box">{{ resolved_reports }}</div><h2>{{ resolved_reports }}</h2><p>Resolved / collected</p>
     </a>
   </div>
 
-  <div class="form-actions">
-    <a class="btn" href="{% url 'agencies:list' %}">Manage agencies</a>
-  </div>
+  <section class="section card">
+    <h2>Reports by status</h2>
+    <div class="pills">
+      {% for status, count in report_status_counts.items %}
+        <a class="badge" href="{% url 'dashboard:report_list' %}?status={{ status }}">{{ status|title }}: {{ count }}</a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>Agency performance</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Agency</th><th>Total</th><th>Open</th><th>Resolved</th><th>Avg response (hours)</th></tr>
+        {% for agency in agency_rows %}
+          <tr>
+            <td>{{ agency.short_name }}</td>
+            <td>{{ agency.total_reports }}</td>
+            <td>{{ agency.open_reports }}</td>
+            <td>{{ agency.resolved_reports }}</td>
+            <td>{% if agency.avg_response_hours is not None %}{{ agency.avg_response_hours }}{% else %}-{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">No agencies yet.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>Reports by district</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>District</th><th>Total</th><th>Submitted</th><th>Verified</th><th>Dispatched</th><th>Scheduled</th><th>Resolved</th><th>Collected</th></tr>
+        {% for district in district_rows %}
+          <tr>
+            <td>{{ district.district|default:"No district" }}</td>
+            <td>{{ district.total }}</td><td>{{ district.submitted }}</td>
+            <td>{{ district.verified }}</td><td>{{ district.dispatched }}</td>
+            <td>{{ district.scheduled }}</td><td>{{ district.resolved }}</td>
+            <td>{{ district.collected }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8">No reports yet.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>Open reports map</h2>
+    <div id="dashboard-map" class="analytics-map"></div>
+    {{ map_reports|json_script:"dashboard-map-data" }}
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const dashboardMapData = JSON.parse(
+      document.getElementById("dashboard-map-data").textContent
+    );
+    const dashboardMap = L.map("dashboard-map").setView([-1.9441, 30.0619], 11);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(dashboardMap);
+    dashboardMapData.forEach(item => {
+      L.marker([item.lat, item.lng])
+        .addTo(dashboardMap)
+        .bindPopup(`${item.code} · ${item.category} · ${item.status}`);
+    });
+  </script>
 
   <h2>Recently added agencies</h2>
   <table>

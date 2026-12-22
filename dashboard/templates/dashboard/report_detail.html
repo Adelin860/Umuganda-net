@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ report.tracking_code }} | Umuganda-Net{% endblock %}
+
+{% block content %}
+  <div class="page-header"><div><h1>{{ report.tracking_code }}</h1><p>{{ report.category.name }}</p></div><span class="badge">{{ report.get_status_display }}</span></div>
+  <section class="card">
+    <p>{{ report.description }}</p>
+    {% if report.location_text %}<p><strong>Location:</strong> {{ report.location_text }}</p>{% endif %}
+    {% if report.district %}<p><strong>District:</strong> {{ report.district }}</p>{% endif %}
+    {% if report.agency %}<p><strong>Agency:</strong> {{ report.agency.name }}</p>{% else %}<span class="badge badge-warn">Unassigned</span>{% endif %}
+    {% if report.photo %}<img class="report-photo" src="{{ report.photo.url }}" alt="Report photo">{% endif %}
+  </section>
+
+  {% if valid_statuses %}
+    <section class="section card"><h2>Update status</h2><form method="post" action="{% url 'dashboard:report_status' report.pk %}">{% csrf_token %}{{ status_form.as_p }}<button type="submit" class="btn">Update status</button></form></section>
+  {% endif %}
+
+  <section class="section card">
+    <h2>Assign to agency</h2>
+    <form method="post" action="{% url 'dashboard:report_assign' report.pk %}">
+      {% csrf_token %}
+      <select name="agency" required>
+        <option value="">Choose an approved agency</option>
+        {% for agency in approved_agencies %}<option value="{{ agency.pk }}" {% if report.agency_id == agency.pk %}selected{% endif %}>{{ agency.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn">Assign agency</button>
+    </form>
+  </section>
+
+  <section class="section card"><h2>Status history</h2>{% for entry in history %}<div class="timeline-item"><strong>{{ entry.to_status|title }}</strong><small>{{ entry.created_at|date:"d M Y H:i" }}</small>{% if entry.note %}<p>{{ entry.note }}</p>{% endif %}</div>{% empty %}<p>No status updates yet.</p>{% endfor %}</section>
+{% endblock %}

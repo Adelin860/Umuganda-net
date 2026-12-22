@@ -6,3 +6,6 @@ media/
 .env
 .vscode/
 seed_demo.py
+seed_*.py
+*.log
+.DS_Store

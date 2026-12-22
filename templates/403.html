@@ -2,10 +2,10 @@
 {% block title %}Access denied | Umuganda-Net{% endblock %}
 
 {% block content %}
-  <div class="card auth-card">
-    <div class="icon-box">🔒</div>
+  <div class="card auth-card error-card">
+    <div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></div>
     <h1>Access denied</h1>
-    <p>This area is only for platform administrators.</p>
+    <p>You do not have permission to open this page.</p>
     <a class="btn" href="{% url 'core:home' %}">Back to home</a>
   </div>
 {% endblock %}

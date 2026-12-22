@@ -6,13 +6,14 @@
   <p>Overview of agencies and categories.</p>
 
   <div class="cards">
-    <div class="card stat"><div class="icon-box">⏳</div><h2>{{ pending }}</h2><p>Pending agencies</p></div>
-    <div class="card stat"><div class="icon-box">✅</div><h2>{{ approved }}</h2><p>Approved agencies</p></div>
-    <div class="card stat"><div class="icon-box">⛔</div><h2>{{ suspended }}</h2><p>Suspended</p></div>
-    <div class="card stat"><div class="icon-box">🗂️</div><h2>{{ categories }}</h2><p>Categories</p></div>
+    <div class="card stat"><div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></div><h2>{{ pending }}</h2><p>Pending agencies</p></div>
+    <div class="card stat"><div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div><h2>{{ approved }}</h2><p>Approved agencies</p></div>
+    <div class="card stat"><div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-ban"/></svg></div><h2>{{ suspended }}</h2><p>Suspended</p></div>
+    <div class="card stat"><div class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></div><h2>{{ categories }}</h2><p>Categories</p></div>
   </div>
 
   <h2>Recently added agencies</h2>
+  <div class="table-wrap">
   <table>
     <tr><th>Agency</th><th>Status</th><th>Added</th></tr>
     {% for agency in recent_agencies %}
@@ -29,4 +30,5 @@
       <tr><td colspan="3">No agencies yet.</td></tr>
     {% endfor %}
   </table>
+  </div>
 {% endblock %}
