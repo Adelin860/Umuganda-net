@@ -27,3 +27,37 @@ def suspend_agency(agency, user):
         raise PermissionDenied("Only the main admin can suspend agencies.")
     agency.status = "suspended"
     agency.save()
+
+
+def public_agencies():
+    from .models import Agency
+
+    return [
+        {
+            "id": agency.pk,
+            "short_name": agency.short_name,
+            "name": agency.name,
+        }
+        for agency in Agency.objects.filter(status="approved").order_by(
+            "short_name"
+        )
+    ]
+
+
+def public_categories():
+    from .models import Category
+
+    return [
+        {
+            "id": category.pk,
+            "name": category.name,
+            "kind": category.kind,
+            "agency": {
+                "id": category.agency_id,
+                "short_name": category.agency.short_name,
+            },
+        }
+        for category in Category.objects.filter(
+            agency__status="approved"
+        ).select_related("agency").order_by("kind", "name")
+    ]

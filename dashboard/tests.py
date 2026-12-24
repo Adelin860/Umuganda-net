@@ -10,6 +10,8 @@ from agencies.services import approve_agency
 from reports.models import Report
 from reports.services import change_status, submit_report
 
+from .services import dashboard_data
+
 
 class DashboardReportTests(TestCase):
     def setUp(self):
@@ -142,4 +144,20 @@ class DashboardReportTests(TestCase):
         self.assertEqual(
             response.context["map_reports"][0]["code"],
             self.report.tracking_code,
+        )
+
+    def test_dashboard_service_matches_template_context(self):
+        response = self.client.get(reverse("dashboard:home"))
+        service_data = dashboard_data()
+        self.assertEqual(
+            response.context["total_reports"],
+            service_data["total_reports"],
+        )
+        self.assertEqual(
+            response.context["open_reports"],
+            service_data["open_reports"],
+        )
+        self.assertEqual(
+            response.context["agency_rows"][0].short_name,
+            service_data["agency_rows"][0].short_name,
         )

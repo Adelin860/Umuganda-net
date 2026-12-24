@@ -68,6 +68,11 @@ def status(request, code):
         workflow = ["submitted", "verified", "dispatched", "resolved"]
     else:
         workflow = ["submitted", "verified", "scheduled", "collected"]
+    current_step_index = (
+        workflow.index(report.status)
+        if report.status in workflow
+        else -1
+    )
 
     return render(
         request,
@@ -76,7 +81,7 @@ def status(request, code):
             "report": report,
             "history": report.history.all(),
             "workflow": workflow,
-            "current_index": workflow.index(report.status),
+            "current_index": current_step_index,
             "schedule": schedule,
         },
     )

@@ -12,6 +12,8 @@ from collection.models import CollectionSchedule, ReportSchedule
 from reports.models import Report
 from reports.services import change_status, submit_report
 
+from .services import portal_dashboard_data
+
 
 class PortalAccessTests(TestCase):
     def setUp(self):
@@ -252,3 +254,27 @@ class PortalAccessTests(TestCase):
             f"{reverse('portal:home')}?range=30d&period=month"
         )
         self.assertEqual(len(response.context["volume_bars"]), 12)
+
+    def test_dashboard_service_matches_template_context(self):
+        approve_agency(self.agency, self.superuser)
+        category = self.agency.categories.create(
+            name="Water leak",
+            kind="infrastructure",
+        )
+        submit_report(category=category, description="One")
+        self.client.force_login(self.staff)
+
+        response = self.client.get(reverse("portal:home"))
+        service_data = portal_dashboard_data(self.agency)
+        self.assertEqual(
+            response.context["total_reports"],
+            service_data["total_reports"],
+        )
+        self.assertEqual(
+            response.context["open_count"],
+            service_data["open_count"],
+        )
+        self.assertEqual(
+            response.context["recent_reports"][0].pk,
+            service_data["recent_reports"][0].pk,
+        )

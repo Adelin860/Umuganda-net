@@ -11,6 +11,7 @@ urlpatterns = [
     path("agency/", include("portal.urls")),
     path("", include("reports.urls")),
     path("", include("collection.urls")),
+    path("api/v1/", include("api.urls")),
     path("", include("core.urls")),
 ]
 

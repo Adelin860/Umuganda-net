@@ -1,7 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -18,6 +17,7 @@ from reports.services import (
 )
 
 from reports.forms import StatusForm
+from .services import dashboard_data
 
 # Paginator divides report lists into pages.
 # get_object_or_404 returns a 404 for missing reports.
@@ -26,84 +26,7 @@ from reports.forms import StatusForm
 
 @superadmin_required
 def home(request):
-    open_statuses = ["submitted", "verified", "dispatched", "scheduled"]
-    resolved_statuses = ["resolved", "collected"]
-
-    # Count() and Q() produce status-specific agency totals in one query.
-    agency_rows = Agency.objects.annotate(
-        total_reports=Count("reports"),
-        open_reports=Count(
-            "reports",
-            filter=Q(reports__status__in=open_statuses),
-        ),
-        resolved_reports=Count(
-            "reports",
-            filter=Q(reports__status__in=resolved_statuses),
-        ),
-        # ExpressionWrapper makes the datetime subtraction a DurationField.
-        avg_response=Avg(
-            ExpressionWrapper(
-                F("reports__resolved_at") - F("reports__created_at"),
-                output_field=DurationField(),
-            ),
-            filter=Q(reports__resolved_at__isnull=False),
-        ),
-    ).order_by("short_name")
-
-    agency_rows = list(agency_rows)
-    for agency in agency_rows:
-        duration = agency.avg_response
-        agency.avg_response_hours = (
-            round(duration.total_seconds() / 3600, 1) if duration else None
-        )
-
-    # Count() with filters creates one district row per status.
-    district_rows = Report.objects.values("district").annotate(
-        total=Count("id"),
-        submitted=Count("id", filter=Q(status="submitted")),
-        verified=Count("id", filter=Q(status="verified")),
-        dispatched=Count("id", filter=Q(status="dispatched")),
-        scheduled=Count("id", filter=Q(status="scheduled")),
-        resolved=Count("id", filter=Q(status="resolved")),
-        collected=Count("id", filter=Q(status="collected")),
-    ).order_by("district")
-
-    open_reports = Report.objects.filter(
-        status__in=open_statuses,
-        latitude__isnull=False,
-        longitude__isnull=False,
-    ).select_related("category")
-    map_reports = [
-        {
-            "code": report.tracking_code,
-            "category": report.category.name,
-            "status": report.get_status_display(),
-            "lat": float(report.latitude),
-            "lng": float(report.longitude),
-        }
-        for report in open_reports
-    ]
-
-    context = {
-        'pending': Agency.objects.filter(status='pending').count(),
-        'approved': Agency.objects.filter(status='approved').count(),
-        'suspended': Agency.objects.filter(status='suspended').count(),
-        'categories': Category.objects.count(),
-        'recent_agencies': Agency.objects.order_by('-created_at')[:5],
-        'unassigned': Report.objects.filter(agency__isnull=True).count(),
-        'report_status_counts': {
-            status: Report.objects.filter(status=status).count()
-            for status, _label in Report.STATUS_CHOICES
-        },
-        'total_reports': Report.objects.count(),
-        'open_reports': Report.objects.filter(status__in=open_statuses).count(),
-        'resolved_reports': Report.objects.filter(
-            status__in=resolved_statuses
-        ).count(),
-        'agency_rows': agency_rows,
-        'district_rows': district_rows,
-        'map_reports': map_reports,
-    }
+    context = dashboard_data()
     return render(request, 'dashboard/home.html', context)
 
 

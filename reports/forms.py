@@ -1,8 +1,13 @@
 from django import forms
+from django.core.exceptions import ValidationError
 
 from agencies.models import Category
 
-from .services import ALLOWED_TRANSITIONS
+from .services import (
+    ALLOWED_TRANSITIONS,
+    process_photo,
+    validate_coordinates,
+)
 from .models import Report
 
 
@@ -54,10 +59,20 @@ class ReportForm(forms.ModelForm):
 
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")
-        # ImageField validates image type; this check adds the 5 MB limit.
-        if photo and photo.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Photo must be 5 MB or less.")
-        return photo
+        return process_photo(photo)
+
+    def clean(self):
+        cleaned = super().clean()
+        latitude = cleaned.get("latitude")
+        longitude = cleaned.get("longitude")
+        try:
+            latitude, longitude = validate_coordinates(latitude, longitude)
+        except ValidationError as error:
+            self.add_error(None, error)
+        else:
+            cleaned["latitude"] = latitude
+            cleaned["longitude"] = longitude
+        return cleaned
 
 
 class TrackingCodeForm(forms.Form):

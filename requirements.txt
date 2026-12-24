@@ -1,2 +1,4 @@
 Django==6.1.4
 Pillow==12.0.0
+djangorestframework @ git+https://github.com/encode/django-rest-framework.git@11875a38f483cea69d8ef2fd9ede6b96fb602ec4
+django-cors-headers==4.9.0

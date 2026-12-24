@@ -1,11 +1,13 @@
 import io
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
 from accounts.models import Profile
@@ -13,12 +15,15 @@ from agencies.models import Agency, Category
 from agencies.services import approve_agency, suspend_agency
 
 from .models import Report, StatusHistory
+from .forms import ReportForm
 from .services import (
     ALLOWED_TRANSITIONS,
     assign_agency,
     change_status,
     route_waiting_reports,
     submit_report,
+    process_photo,
+    validate_coordinates,
 )
 
 
@@ -224,6 +229,91 @@ class ReportServiceTests(TestCase):
             ["dispatched", "scheduled"],
         )
 
+    def test_submit_report_is_atomic_when_history_fails(self):
+        with patch(
+            "reports.services.StatusHistory.objects.create",
+            side_effect=RuntimeError("history failure"),
+        ):
+            with self.assertRaises(RuntimeError):
+                self.make_report()
+        self.assertEqual(Report.objects.count(), 0)
+
+    def test_change_status_is_atomic_when_history_fails(self):
+        report = self.make_report()
+        with patch(
+            "reports.services.StatusHistory.objects.create",
+            side_effect=RuntimeError("history failure"),
+        ):
+            with self.assertRaises(RuntimeError):
+                change_status(report, "verified", self.superuser)
+        report.refresh_from_db()
+        self.assertEqual(report.status, "submitted")
+
+    def test_coordinate_validation_and_rounding(self):
+        latitude, longitude = validate_coordinates("-1.9501234", "30.0501234")
+        self.assertEqual(str(latitude), "-1.950123")
+        self.assertEqual(str(longitude), "30.050123")
+
+        with self.assertRaises(ValidationError):
+            validate_coordinates("-1.95", None)
+        with self.assertRaises(ValidationError):
+            validate_coordinates("-10", "30")
+        with self.assertRaises(ValidationError):
+            validate_coordinates("-1.95", "31")
+
+    def test_photo_processing_reencodes_and_strips_gps(self):
+        image_bytes = io.BytesIO()
+        exif = Image.Exif()
+        exif[0x8825] = {
+            1: "N",
+            2: (1, 2, 3),
+            3: "E",
+            4: (30, 0, 0),
+        }
+        Image.new("RGB", (20, 20)).save(
+            image_bytes,
+            format="JPEG",
+            exif=exif,
+        )
+        uploaded = SimpleUploadedFile(
+            "gps.jpg",
+            image_bytes.getvalue(),
+            content_type="image/jpeg",
+        )
+        processed = process_photo(uploaded)
+        with Image.open(processed) as image:
+            self.assertEqual(image.format, "JPEG")
+            self.assertIsNone(image.getexif().get(0x8825))
+
+        png_bytes = io.BytesIO()
+        Image.new("RGB", (1, 1)).save(png_bytes, format="PNG")
+        processed = process_photo(
+            SimpleUploadedFile(
+                "one.png",
+                png_bytes.getvalue(),
+                content_type="image/png",
+            )
+        )
+        with Image.open(processed) as image:
+            self.assertEqual(image.format, "JPEG")
+
+        with self.assertRaises(ValidationError):
+            process_photo(
+                SimpleUploadedFile(
+                    "fake.jpg",
+                    b"not an image",
+                    content_type="image/jpeg",
+                )
+            )
+        with self.assertRaises(ValidationError):
+            process_photo(
+                SimpleUploadedFile(
+                    "large.jpg",
+                    b"x" * (6 * 1024 * 1024),
+                    content_type="image/jpeg",
+                )
+            )
+
     def test_route_waiting_reports_assigns_matching_unassigned_reports(self):
         approve_agency(self.agency, self.superuser)
         waiting = self.make_report()
@@ -284,6 +374,29 @@ class PublicReportTests(TestCase):
         self.assertEqual(report.agency, self.agency)
         self.assertEqual(report.status, "submitted")
         self.assertEqual(report.history.count(), 1)
+
+    def test_django_form_coordinates_are_optional_when_absent(self):
+        form = ReportForm(
+            data={
+                "category": self.category.pk,
+                "description": "No coordinates",
+                "website": "",
+            }
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_unknown_status_does_not_crash_tracking_page(self):
+        report = submit_report(
+            category=self.category,
+            description="Legacy",
+        )
+        Report.objects.filter(pk=report.pk).update(status="legacy")
+
+        response = self.client.get(
+            reverse("reports:status", kwargs={"code": report.tracking_code})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["current_index"], -1)
 
     def test_category_query_preselects_report_category(self):
         response = self.client.get(

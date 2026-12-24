@@ -15,6 +15,24 @@ python manage.py createsuperuser
 python manage.py runserver 8001
 ```
 
+For the JSON API, install the pinned packages:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+The API is available at `http://127.0.0.1:8001/api/v1/`.
+
+For a separate frontend served from `frontend/`:
+
+```powershell
+cd frontend
+python -m http.server 5500
+```
+
+The default CORS origins are `http://127.0.0.1:5500` and
+`http://localhost:5500`.
+
 The demo seed script is intentionally ignored by Git. If it exists, run:
 
 ```powershell
@@ -26,6 +44,14 @@ Optional environment variables:
 - `SECRET_KEY`
 - `DEBUG` (`True` or `False`)
 - `ALLOWED_HOSTS` (comma-separated)
+- `CORS_ALLOWED_ORIGINS` (comma-separated)
+- `SECURE_SSL_REDIRECT`
+- `SECURE_HSTS_SECONDS`
+- `SECURE_HSTS_INCLUDE_SUBDOMAINS`
+- `SECURE_HSTS_PRELOAD`
+
+Copy `.env.example` and set environment variables in your process manager.
+The project intentionally has no `.env` loader dependency.
 
 ## Roles
 
@@ -70,6 +96,13 @@ schedule.
 python manage.py check
 python manage.py test
 python manage.py check --deploy
+```
+
+Demo reports:
+
+```powershell
+python manage.py seed_reports
+python manage.py seed_reports --reset
 ```
 
 ## Folder structure

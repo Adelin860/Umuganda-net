@@ -28,3 +28,16 @@ def schedule_waste_report(report, schedule, user):
         defaults={"schedule": schedule},
     )
     return report
+
+
+def public_schedules(district="", weekday=""):
+    from .models import CollectionSchedule
+
+    schedules = CollectionSchedule.objects.filter(
+        active=True
+    ).select_related("agency")
+    if district:
+        schedules = schedules.filter(district__icontains=district)
+    if weekday:
+        schedules = schedules.filter(weekday=weekday)
+    return schedules
